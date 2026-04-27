@@ -1,0 +1,96 @@
+<%@page import="java.sql.ResultSet"%>
+<%@page import="database.Dba"%>
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%
+    if (session.getAttribute("s_codigo") == null) {
+        request.getRequestDispatcher("login.jsp").forward(request, response);
+        return;
+    }
+    String filtro = request.getParameter("q");
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>TV Maze Home</title>
+<link rel="stylesheet" href="estilos.css">
+</head>
+<body>
+<header>
+  <div class="barra">
+    <a class="logo" href="home.jsp"><img src="img/logo.png" alt="TV Maze"></a>
+    <form class="header-busqueda" action="home.jsp" method="get">
+      <input type="text" name="q" placeholder="Buscar series" value="<%= (filtro != null) ? filtro : "" %>">
+      <button type="submit">Buscar</button>
+    </form>
+    <nav>
+                    <a href="home.jsp">Inicio</a>
+                    <a href="favoritos.jsp">Favoritos</a>
+                    <% if ("admin".equals(session.getAttribute("s_rol"))) { %>
+                    <a href="series.jsp">Panel admin</a>
+                    <% } %>
+                    <a href="cerrarSesion.jsp">Cerrar sesion</a>
+                </nav>
+  </div>
+</header>
+
+<main class="contenedor">
+  <h1 class="titulo">Catalogo</h1>
+  <div class="bloque">
+    <div class="catalogo">
+      <%
+          Dba db = new Dba(application.getRealPath("") + "/tvmaze.mdb");
+          db.conectar();
+
+          String sql = "SELECT codigo, nombre, imagen FROM Series";
+          if (filtro != null && !filtro.trim().isEmpty()) {
+              sql += " WHERE nombre LIKE '%" + filtro + "%'";
+          }
+
+          db.query.execute(sql);
+          ResultSet rs = db.query.getResultSet();
+
+          boolean haySeries = false;
+          while (rs.next()) {
+              haySeries = true;
+              String cod = rs.getString("codigo");
+              String nom = rs.getString("nombre");
+              String img = rs.getString("imagen");
+              if (img == null || img.trim().isEmpty()) img = "img/logo.png";
+              out.println("<a class='serie' href='serie.jsp?codigo=" + cod + "'>");
+              out.println("<img src='" + img + "' alt='" + nom + "'>");
+              out.println("<p>" + nom + "</p></a>");
+          }
+          db.desconectar();
+
+          if (!haySeries) {
+              out.println("<p>No se encontraron series.</p>");
+          }
+      %>
+    </div>
+  </div>
+</main>
+
+<footer>
+  <div class="footer-interno">
+    <div>
+      <div><b>TV Maze</b></div>
+      <div>© 2026 TV Maze</div>
+    </div>
+    <div>
+      <div>
+        <a href="politicas.jsp">Politicas de privacidad</a> ·
+        <a href="terminos.jsp">Terminos y condiciones</a>
+      </div>
+      <div style="margin-top:6px">
+        Redes:
+        <a href="https://www.facebook.com/tvmaze">Facebook</a> ·
+        <a href="https://www.instagram.com/tvmazecom/">Instagram</a> ·
+        <a href="https://www.reddit.com/r/tvmaze/">Reddit</a>
+      </div>
+    </div>
+  </div>
+</footer>
+</body>
+</html>

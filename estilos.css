@@ -1,0 +1,133 @@
+<%@page import="java.sql.ResultSet"%>
+<%@page import="database.Dba"%>
+<%@page contentType="text/html" pageEncoding="UTF-8"%>
+<%
+    if (session.getAttribute("s_rol") == null || !session.getAttribute("s_rol").equals("admin")) {
+        request.getRequestDispatcher("login.jsp").forward(request, response);
+        return;
+    }
+    String eCodigo     = request.getParameter("codigo")      != null ? request.getParameter("codigo")      : "";
+    String eNombre     = request.getParameter("nombre")      != null ? request.getParameter("nombre")      : "";
+    String eCodigoSerie= request.getParameter("codigo_serie")!= null ? request.getParameter("codigo_serie"): "";
+    String error       = request.getParameter("error")       != null ? request.getParameter("error")       : "";
+%>
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>TV Maze Crear temporadas</title>
+  <link rel="stylesheet" href="estilos.css">
+  <style>
+    .campo-error { border: 1px solid red !important; }
+    .msg-error { color: red; font-size: 13px; margin-top: 3px; display: block; }
+  </style>
+</head>
+<body>
+  <header>
+    <div class="barra">
+      <a class="logo" href="series.jsp"><img src="img/logo.png" alt="TV Maze"></a>
+      <form class="header-busqueda" action="" method="get">
+        <input type="text" name="q" placeholder="Buscar series">
+        <button type="submit">Buscar</button>
+      </form>
+      <nav>
+        <a href="series.jsp">Panel admin</a>
+        <a href="home.jsp">Catalogo</a>
+        <a href="usuarios.jsp">Usuarios</a>
+        <a href="cerrarSesion.jsp">Cerrar sesion</a>
+      </nav>
+    </div>
+  </header>
+
+  <main class="contenedor">
+    <h1 class="titulo">Crear temporada</h1>
+    <div class="bloque">
+      <div class="form">
+        <form id="formTemp" action="procesarCrearTemporada.jsp" method="post">
+
+          <label>Serie</label>
+          <select name="codigo_serie" id="sel_serie" class="<%= error.equals("serie_vacia") ? "campo-error" : "" %>">
+            <option value="" disabled <%= eCodigoSerie.isEmpty() ? "selected" : "" %>>Selecciona una serie</option>
+            <%
+                Dba db = new Dba(application.getRealPath("") + "/tvmaze.mdb");
+                db.conectar();
+                db.query.execute("SELECT codigo, nombre FROM Series ORDER BY nombre");
+                ResultSet rs = db.query.getResultSet();
+                while (rs.next()) {
+                    String cod = rs.getString("codigo");
+                    String nom = rs.getString("nombre");
+                    out.println("<option value='" + cod + "'" + (eCodigoSerie.equals(cod) ? " selected" : "") + ">" + nom + "</option>");
+                }
+                db.desconectar();
+            %>
+          </select>
+          <% if (error.equals("serie_vacia")) { %>
+            <span class="msg-error">Debes seleccionar una serie.</span>
+          <% } %>
+
+          <label>Codigo</label>
+          <input type="number" name="codigo" id="cod_temp"
+                 value="<%= eCodigo %>" placeholder="Ej: 5" min="1"
+                 class="<%= error.equals("codigo_existe") || error.equals("codigo_vacio") ? "campo-error" : "" %>">
+          <% if (error.equals("codigo_existe")) { %>
+            <span class="msg-error">Este código ya está en uso.</span>
+          <% } else if (error.equals("codigo_vacio")) { %>
+            <span class="msg-error">El código es obligatorio y debe ser un número.</span>
+          <% } %>
+
+          <label>Nombre de la temporada</label>
+          <input type="text" name="nombre" id="nom_temp"
+                 value="<%= eNombre %>" placeholder="Ej: Temporada 1"
+                 class="<%= error.equals("nombre_vacio") ? "campo-error" : "" %>">
+          <% if (error.equals("nombre_vacio")) { %>
+            <span class="msg-error">El nombre es obligatorio.</span>
+          <% } %>
+
+          <br><br>
+          <a class="btn btn-gris" href="series.jsp">Volver</a>
+          <button class="btn" type="submit">Crear temporada</button>
+        </form>
+        <a class="btn btn-gris" href="crear-episodios.jsp">+ Agregar episodio</a>
+      </div>
+    </div>
+  </main>
+
+  <script>
+    document.getElementById("formTemp").addEventListener("submit", function(e) {
+      var serie  = document.getElementById("sel_serie").value;
+      var codigo = document.getElementById("cod_temp").value.trim();
+      var nombre = document.getElementById("nom_temp").value.trim();
+      var ok = true;
+
+      document.querySelectorAll(".msg-error-js").forEach(function(el){ el.remove(); });
+
+      function marcar(id, msg) {
+        var el = document.getElementById(id);
+        el.classList.add("campo-error");
+        var span = document.createElement("span");
+        span.className = "msg-error msg-error-js";
+        span.textContent = msg;
+        el.parentNode.insertBefore(span, el.nextSibling);
+        ok = false;
+      }
+
+      if (serie === "")   marcar("sel_serie", "Debes seleccionar una serie.");
+      if (codigo === "" || isNaN(codigo) || parseInt(codigo) < 1)
+                          marcar("cod_temp",  "El código debe ser un número mayor a 0.");
+      if (nombre === "")  marcar("nom_temp",  "El nombre es obligatorio.");
+      if (!ok) e.preventDefault();
+    });
+  </script>
+
+  <footer>
+    <div class="footer-interno">
+      <div><div><b>TV Maze</b></div><div>© 2026 TV Maze</div></div>
+      <div>
+        <div><a href="politicas.jsp">Políticas de privacidad</a> · <a href="terminos.jsp">Términos y condiciones</a></div>
+        <div style="margin-top:6px">Redes: <a href="https://www.facebook.com/tvmaze">Facebook</a> · <a href="https://www.instagram.com/tvmazecom/">Instagram</a> · <a href="https://www.reddit.com/r/tvmaze/">Reddit</a></div>
+      </div>
+    </div>
+  </footer>
+</body>
+</html>
